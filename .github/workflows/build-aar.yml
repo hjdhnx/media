@@ -78,9 +78,9 @@ jobs:
           name: ${{ env.TAG_NAME }}
           make_latest: "true"
           body: |
-            media3 fongmi fork 本地 maven 仓（androidx.media3 全模块 AAR，1.11.0-fongmi）
+            media3 fongmi fork maven 仓（androidx.media3 全模块 AAR，分支 ${{ github.ref_name }}）
             - 源码 commit：${{ github.sha }}
-            - 用法：解压 tar.gz，把 maven-repo/ 作为本地 maven 目录消费（DsPlayer third_party/media3-fongmi-repo 即此产物）
+            - 用法：DsPlayer 从 GitHub Pages 消费（publish-maven-pages workflow 把本 Release 部署到 https://hjdhnx.github.io/media/）；也可解压 tar.gz，把 maven-repo/ 作为本地 maven 目录消费
           files: media3-fongmi-mavenrepo.tar.gz
 
       - name: Upload artifact
