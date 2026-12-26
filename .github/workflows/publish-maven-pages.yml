@@ -1,0 +1,59 @@
+name: Publish media3 maven repo to GitHub Pages
+
+# 把 build-aar 产出的 maven 仓库 Release 部署到 GitHub Pages，
+# 作为 https://hjdhnx.github.io/media/ 的 Maven 仓库供 DsPlayer 消费，
+# 避免把 AAR 二进制塞进 DsPlayerOpen 私有仓库（CI 额度与仓库体积）。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'mavenrepo Release tag'
+        required: true
+        default: 'mavenrepo-20261226-023965e'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download maven repo release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern 'media3-fongmi-mavenrepo.tar.gz'
+          mkdir -p site
+          tar -xzf media3-fongmi-mavenrepo.tar.gz -C site --strip-components=1
+          touch site/.nojekyll
+          cat > site/index.html << 'HTML'
+          <!DOCTYPE html>
+          <html><head><meta charset="utf-8"><title>media3 fongmi maven repo</title></head>
+          <body><h1>media3 fongmi maven repo</h1>
+          <p>Maven repository for the FongMi fork of AndroidX Media3.
+          Use <code>maven { url = uri("https://hjdhnx.github.io/media/") }</code>
+          and depend on <code>androidx.media3:*:1.11.2</code>.</p></body></html>
+          HTML
+          find site -name '*.aar' | sort
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
